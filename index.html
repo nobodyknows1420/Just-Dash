@@ -4,7 +4,7 @@
   <title>Just Dash</title>
   <style>
     body { margin: 0; overflow: hidden; background: black; }
-    canvas { display: block; margin: auto; background: #111; }
+    canvas { display: block; margin: auto; }
   </style>
 </head>
 <body>
@@ -15,7 +15,7 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-// Player
+// PLAYER
 let player = {
   x: 100,
   y: 300,
@@ -26,14 +26,22 @@ let player = {
   grounded: true
 };
 
-// Obstacles
-let obstacles = [];
+// LEVEL DESIGN
+let obstacles = [
+  {x: 600, type: "spike"},
+  {x: 750, type: "block"},
+  {x: 900, type: "gap"},
+  {x: 1100, type: "platform"},
+  {x: 1300, type: "spike"},
+  {x: 1500, type: "block"},
+  {x: 1700, type: "spike"},
+  {x: 1900, type: "gap"}
+];
 
-// Game
 let speed = 5;
 let gameOver = false;
 
-// Controls
+// CONTROLS
 document.addEventListener("keydown", jump);
 document.addEventListener("mousedown", jump);
 
@@ -45,21 +53,10 @@ function jump() {
   if (gameOver) restart();
 }
 
-// Spawn obstacles
-function spawnObstacle() {
-  obstacles.push({
-    x: canvas.width,
-    y: 320,
-    width: 20,
-    height: 40
-  });
-}
-
-// Update
+// UPDATE
 function update() {
   if (gameOver) return;
 
-  // Gravity
   player.dy += player.gravity;
   player.y += player.dy;
 
@@ -69,66 +66,119 @@ function update() {
     player.grounded = true;
   }
 
-  // Obstacles
   obstacles.forEach(o => o.x -= speed);
 
-  // Collision
+  // COLLISION
   obstacles.forEach(o => {
-    if (
-      player.x < o.x + o.width &&
-      player.x + player.size > o.x &&
-      player.y < o.y + o.height &&
-      player.y + player.size > o.y
-    ) {
-      gameOver = true;
+    if (o.type === "block") {
+      if (
+        player.x < o.x + 30 &&
+        player.x + player.size > o.x &&
+        player.y < 340 &&
+        player.y + player.size > 300
+      ) gameOver = true;
+    }
+
+    if (o.type === "spike") {
+      if (
+        player.x < o.x + 30 &&
+        player.x + player.size > o.x &&
+        player.y + player.size > 300
+      ) gameOver = true;
+    }
+
+    if (o.type === "gap") {
+      if (
+        player.x > o.x &&
+        player.x < o.x + 60 &&
+        player.y >= 300
+      ) gameOver = true;
     }
   });
 
-  // Remove off screen
-  obstacles = obstacles.filter(o => o.x > -50);
+  obstacles = obstacles.filter(o => o.x > -100);
 }
 
-// Draw
+// DRAW
 function draw() {
-  ctx.fillStyle = "#111";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // BACKGROUND
+  let gradient = ctx.createLinearGradient(0,0,0,400);
+  gradient.addColorStop(0, "#330000");
+  gradient.addColorStop(1, "#000000");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
 
-  // Ground
-  ctx.fillStyle = "#333";
+  // GROUND
+  ctx.fillStyle = "#222";
   ctx.fillRect(0, 340, canvas.width, 60);
 
-  // Player
-  ctx.fillStyle = "cyan";
-  ctx.fillRect(player.x, player.y, player.size, player.size);
-
-  // Obstacles
-  ctx.fillStyle = "red";
+  // OBSTACLES
   obstacles.forEach(o => {
-    ctx.fillRect(o.x, o.y, o.width, o.height);
+    let x = o.x;
+
+    if (o.type === "block") {
+      ctx.fillStyle = "#ff4444";
+      ctx.fillRect(x, 300, 30, 40);
+    }
+
+    if (o.type === "spike") {
+      ctx.fillStyle = "#ff0000";
+      ctx.beginPath();
+      ctx.moveTo(x, 340);
+      ctx.lineTo(x + 15, 300);
+      ctx.lineTo(x + 30, 340);
+      ctx.fill();
+    }
+
+    if (o.type === "platform") {
+      ctx.fillStyle = "#ffaa00";
+      ctx.fillRect(x, 250, 60, 20);
+    }
+
+    if (o.type === "gap") {
+      ctx.fillStyle = "#ff6600";
+      ctx.fillRect(x, 340, 60, 60);
+    }
   });
 
+  // PLAYER (ROTATING)
+  ctx.save();
+  ctx.translate(player.x + player.size/2, player.y + player.size/2);
+  ctx.rotate(player.y * 0.05);
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(-player.size/2, -player.size/2, player.size, player.size);
+  ctx.restore();
+
+  // GAME OVER TEXT
   if (gameOver) {
     ctx.fillStyle = "white";
     ctx.font = "30px Arial";
-    ctx.fillText("Game Over - Click to Restart", 200, 200);
+    ctx.fillText("Game Over - Click to Restart", 150, 200);
   }
 }
 
-// Loop
+// LOOP
 function loop() {
   update();
   draw();
   requestAnimationFrame(loop);
 }
 
-// Spawn loop
-setInterval(spawnObstacle, 1500);
-
 function restart() {
-  obstacles = [];
   player.y = 300;
   player.dy = 0;
   gameOver = false;
+
+  obstacles = [
+    {x: 600, type: "spike"},
+    {x: 750, type: "block"},
+    {x: 900, type: "gap"},
+    {x: 1100, type: "platform"},
+    {x: 1300, type: "spike"},
+    {x: 1500, type: "block"},
+    {x: 1700, type: "spike"},
+    {x: 1900, type: "gap"}
+  ];
 }
 
 loop();
